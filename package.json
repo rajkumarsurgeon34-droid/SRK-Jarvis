@@ -1,0 +1,36 @@
+{
+  "name": "srk-jarvis",
+  "productName": "SRK Jarvis",
+  "version": "1.0.0",
+  "description": "SRK Jarvis — personal AI agents (chat with memory, morning digest, deep research, monitors). Local Ollama + Google Gemini. Based on OpenJarvis. By ShazVerse Technologies.",
+  "author": "Dr. M. Rajkumar <contact@shazverse.com>",
+  "license": "Apache-2.0",
+  "main": "electron/main.js",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/agents.test.mjs",
+    "desktop": "electron .",
+    "dist:win": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.shazverse.srkjarvis",
+    "productName": "SRK Jarvis",
+    "directories": { "output": "dist" },
+    "files": ["electron/**", "www/**", "build/icon.png", "package.json"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png",
+      "artifactName": "SRK-Jarvis-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "SRK Jarvis"
+    }
+  }
+}

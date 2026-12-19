@@ -1,0 +1,7 @@
+SRK Jarvis
+Copyright 2026 Dr. M. Rajkumar, ShazVerse Technologies
+
+This app is modelled on OpenJarvis (https://github.com/open-jarvis/openjarvis),
+licensed under the Apache License 2.0.
+
+Bundled libraries: marked (MIT), docx (MIT) — see www/vendor/LICENSE-*.

@@ -1,0 +1,104 @@
+name: Build SRK Jarvis (Android + Windows + Web)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Agent tests
+        run: node --test tests/agents.test.mjs
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Put the app pages into the Android shell
+        run: |
+          mkdir -p android/app/src/main/assets
+          rm -rf android/app/src/main/assets/www
+          cp -r www android/app/src/main/assets/www
+      - name: Build APK
+        working-directory: android
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleRelease --console=plain 2>&1 | tee build.log
+      - name: Report build errors
+        if: failure()
+        working-directory: android
+        shell: bash
+        run: |
+          grep -E "error:|e: |What went wrong|FAILURE|Exception|Could not|> " build.log | grep -v "^> Task" | head -20 | while IFS= read -r line; do echo "::error::${line//%/%25}"; done
+      - name: Check the APK
+        working-directory: android
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          for c in MainActivity JobWorker JobStore; do unzip -p "$APK" 'classes*.dex' | grep -a -q "Lcom/shazverse/srkjarvis/$c;" || { echo "$c missing"; exit 1; }; done
+          for f in assets/www/index.html assets/www/js/app.js assets/www/js/agents.js assets/www/js/llm.js assets/www/vendor/docx.iife.js; do unzip -l "$APK" | grep -q "$f" || { echo "$f missing"; exit 1; }; done
+          cp "$APK" ../SRK-Jarvis.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: SRK-Jarvis-apk, path: SRK-Jarvis.apk }
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build Windows installer
+        run: npx electron-builder --win --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: "false" }
+      - uses: actions/upload-artifact@v4
+        with: { name: SRK-Jarvis-windows, path: dist/SRK-Jarvis-Setup.exe }
+
+  web:
+    needs: test
+    runs-on: ubuntu-latest
+    continue-on-error: true   # needs Settings → Pages → Source: GitHub Actions (one time)
+    permissions: { pages: write, id-token: write, contents: read }
+    environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: www }
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: SRK Jarvis v1.0.${{ github.run_number }}
+          make_latest: true
+          body: |
+            **SRK-Jarvis.apk** — open on your Android phone to install or update (allow "Install unknown apps" if asked).
+            **SRK-Jarvis-Setup.exe** — Windows 11 installer (if SmartScreen warns: More info → Run anyway).
+            **Web app** — https://${{ github.repository_owner }}.github.io/SRK-Jarvis/
+
+            Personal AI agents: chat with memory, morning digest, deep research and scheduled monitors. Auto brain: local Ollama first, Google Gemini for web search.
+          files: |
+            out/SRK-Jarvis.apk
+            out/SRK-Jarvis-Setup.exe
