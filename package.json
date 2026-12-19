@@ -2,7 +2,7 @@
   "name": "srk-jarvis",
   "productName": "SRK Jarvis",
   "version": "1.0.0",
-  "description": "SRK Jarvis — personal AI agents (chat with memory, morning digest, deep research, monitors). Local Ollama + Google Gemini. Based on OpenJarvis. By ShazVerse Technologies.",
+  "description": "SRK Jarvis \u2014 personal AI agents (chat with memory, morning digest, deep research, monitors). Local Ollama + Google Gemini. Based on OpenJarvis. By ShazVerse Technologies.",
   "author": "Dr. M. Rajkumar <contact@shazverse.com>",
   "license": "Apache-2.0",
   "main": "electron/main.js",
@@ -19,10 +19,25 @@
   "build": {
     "appId": "com.shazverse.srkjarvis",
     "productName": "SRK Jarvis",
-    "directories": { "output": "dist" },
-    "files": ["electron/**", "www/**", "build/icon.png", "package.json"],
+    "directories": {
+      "output": "dist",
+      "app": "."
+    },
+    "files": [
+      "electron/**",
+      "www/**",
+      "build/icon.png",
+      "package.json"
+    ],
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.png",
       "artifactName": "SRK-Jarvis-Setup.${ext}"
     },
